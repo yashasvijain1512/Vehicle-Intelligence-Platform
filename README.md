@@ -1,2 +1,3 @@
 # Vehicle-Intelligence-Platform
-An AI system that understands vehicles from multiple inputs using Computer Vision + LLM + Data Engineering and detects vehicle type from image, visible damages, also extracts customer intent from text and combines all signals into structured output.
+A multi-modal AI service platform. It takes a vehicle images, a free-text customer message and Damage images
+Sample customer chat logs, Vehicle metadata like vehicle identifiers (VIN / registration number), and turns them into a structured, validated vehicle service record. The service runs through a REST API, a real-time WebSocket stream and a demo web UI.
