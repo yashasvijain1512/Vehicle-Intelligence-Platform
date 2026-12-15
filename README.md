@@ -110,9 +110,44 @@ The fallback reasoner:
 - Assigns `low` priority to billing quotations.
 - Otherwise assigns `medium` priority.
 
+## Standalone FastAPI deployment
+
+The standalone service runs independently of Colab, but requires the two trained
+model checkpoints. The repository does not include them. Re-run the notebook's
+training and save cells after pulling these changes, then copy
+`vehicle_type_classifier.pth` and `car_damage_classifier.pth` from its Drive
+`weights` directory into a local `weights/` directory. Earlier notebook exports
+were initialized models rather than trained models; do not use those exports.
+The notebook exports the final cross-validation fold, not a model retrained on
+the full dataset. Only load checkpoint files from a trusted source.
+
+Build and run the CPU image:
+
+```bash
+docker build -t vehicle-intelligence .
+docker run --rm -p 8001:8001 \
+  -v "$(pwd)/weights:/app/weights:ro" \
+  vehicle-intelligence
+```
+
+Set `GOOGLE_API_KEY` with `-e GOOGLE_API_KEY` to enable Gemini reasoning; the
+image, customer text, and metadata are then sent to Google. Without a key, or if
+Gemini fails, the service uses the local image models and keyword-based intent
+rules. Set the key in your shell rather than placing it in the image. Override
+`WEIGHTS_DIR` if mounting checkpoints elsewhere. Startup fails if checkpoints
+are missing or incompatible. The container runs on CPU.
+
+To run directly with Python, install `requirements.txt` in a virtual environment
+and run `uvicorn app.main:app --host 0.0.0.0 --port 8001`. The weights directory
+and optional environment variables work the same way.
+
+The service does not provide authentication or TLS; put it behind an appropriate
+gateway before exposing it publicly. Predictions are experimental and should not
+be treated as production-certified.
+
 ## FastAPI endpoint
 
-The notebook starts FastAPI inside Colab on port `8001` using `uvicorn` and `nest_asyncio`.
+The standalone service and the notebook both expose the endpoint on port `8001`.
 
 | Method | Endpoint | Input | Output |
 |---|---|---|---|
@@ -140,7 +175,7 @@ Example response:
 }
 ```
 
-FastAPI also provides interactive API documentation at `/docs` while the Colab server is running.
+FastAPI also provides interactive API documentation at `/docs` while the server is running. The standalone service accepts images up to 10 MiB and requires `metadata_json` to be a JSON object.
 
 ## Run the notebook
 
@@ -189,7 +224,7 @@ It also demonstrates both localhost requests on port `8001` and public Localtunn
 
 ## Current limitations
 
-- Datasets and trained weights are loaded from Google Drive, so the notebook is not a standalone repository-only deployment.
+- The notebook datasets and trained weights are stored on Google Drive; standalone deployment requires separately supplied checkpoints.
 - Damage and vehicle classifiers depend on the notebook dataset paths and Colab runtime setup.
 - The TWCS intent labels are generated from keyword rules rather than original vehicle-specific annotations.
 - Gemini requires `GOOGLE_API_KEY`; missing credentials trigger local fallbacks.
