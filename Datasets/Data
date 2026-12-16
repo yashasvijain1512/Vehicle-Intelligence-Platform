@@ -1,0 +1,9 @@
+from pathlib import Path
+
+drive_folder = next(
+    Path.home().joinpath("Library", "CloudStorage").glob("GoogleDrive-*/My Drive"),
+)
+
+print(drive_folder)
+
+
